@@ -1,0 +1,91 @@
+import 'package:path/path.dart';
+import 'package:sqflite/sqflite.dart';
+
+import 'pocetni_podaci.dart';
+
+class Baza {
+  Baza(this._db);
+
+  final Database _db;
+
+  static Future<Baza> otvori() async {
+    final putanja = join(await getDatabasesPath(), 'fitness.db');
+    final db = await openDatabase(
+      putanja,
+      version: 1,
+      onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
+      onCreate: (db, version) => _napraviTabele(db),
+    );
+    return Baza(db);
+  }
+
+  Future<void> zatvori() => _db.close();
+
+
+  static Future<void> _napraviTabele(Database db) async {
+    await db.execute('''
+      CREATE TABLE vjezbe (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        naziv TEXT NOT NULL UNIQUE,
+        opis TEXT NOT NULL,
+        grupa_misica TEXT NOT NULL,
+        nivo TEXT NOT NULL,
+        na_vrijeme INTEGER NOT NULL DEFAULT 0
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE planovi (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        naziv TEXT NOT NULL,
+        cilj TEXT NOT NULL,
+        nivo TEXT NOT NULL
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE trening_dani (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        plan_id INTEGER NOT NULL,
+        naziv TEXT NOT NULL,
+        redoslijed INTEGER NOT NULL DEFAULT 0,
+        FOREIGN KEY (plan_id) REFERENCES planovi (id) ON DELETE CASCADE
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE stavke (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        trening_dan_id INTEGER NOT NULL,
+        vjezba_id INTEGER NOT NULL,
+        serije INTEGER NOT NULL CHECK (serije > 0),
+        ponavljanja INTEGER CHECK (ponavljanja > 0),
+        trajanje_s INTEGER CHECK (trajanje_s > 0),
+        pauza_s INTEGER NOT NULL CHECK (pauza_s >= 0),
+        redoslijed INTEGER NOT NULL DEFAULT 0,
+        FOREIGN KEY (trening_dan_id) REFERENCES trening_dani (id) ON DELETE CASCADE,
+        FOREIGN KEY (vjezba_id) REFERENCES vjezbe (id) ON DELETE RESTRICT
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE raspored (
+        dan_u_sedmici INTEGER PRIMARY KEY CHECK (dan_u_sedmici BETWEEN 1 AND 7),
+        trening_dan_id INTEGER NOT NULL,
+        FOREIGN KEY (trening_dan_id) REFERENCES trening_dani (id) ON DELETE CASCADE
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE odradjeni_treninzi (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        trening_dan_id INTEGER,
+        naziv TEXT NOT NULL,
+        datum TEXT NOT NULL,
+        trajanje_s INTEGER NOT NULL,
+        FOREIGN KEY (trening_dan_id) REFERENCES trening_dani (id) ON DELETE SET NULL
+      )
+    ''');
+
+    final batch = db.batch();
+    for (final vjezba in pocetneVjezbe) {
+      batch.insert('vjezbe', vjezba.uMapu());
+    }
+    await batch.commit(noResult: true);
+  }
+}

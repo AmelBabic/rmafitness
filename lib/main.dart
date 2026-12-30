@@ -1,16 +1,21 @@
 import 'package:flutter/material.dart';
 
+import 'baza.dart';
 import 'ekrani/danas_ekran.dart';
 import 'ekrani/historija_ekran.dart';
 import 'ekrani/katalog_ekran.dart';
 import 'ekrani/planovi_ekran.dart';
 
-void main() {
-  runApp(const FitnessApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final baza = await Baza.otvori();
+  runApp(FitnessApp(baza: baza));
 }
 
 class FitnessApp extends StatelessWidget {
-  const FitnessApp({super.key});
+  const FitnessApp({super.key, required this.baza});
+
+  final Baza baza;
 
   @override
   Widget build(BuildContext context) {
@@ -20,7 +25,7 @@ class FitnessApp extends StatelessWidget {
       theme: tema(Brightness.light),
       darkTheme: tema(Brightness.dark),
       themeMode: ThemeMode.light,
-      home: const PocetniOkvir(),
+      home: PocetniOkvir(baza: baza),
     );
   }
 }
@@ -34,7 +39,9 @@ ThemeData tema(Brightness brightness) {
 }
 
 class PocetniOkvir extends StatefulWidget {
-  const PocetniOkvir({super.key});
+  const PocetniOkvir({super.key, required this.baza});
+
+  final Baza baza;
 
   @override
   State<PocetniOkvir> createState() => _PocetniOkvirState();

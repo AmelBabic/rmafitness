@@ -58,7 +58,7 @@ class _PocetniOkvirState extends State<PocetniOkvir> {
         children: [
           const DanasEkran(),
           PlanoviEkran(baza: widget.baza),
-          const KatalogEkran(),
+          KatalogEkran(baza: widget.baza),
           const HistorijaEkran(),
         ],
       ),

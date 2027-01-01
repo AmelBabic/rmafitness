@@ -3,6 +3,7 @@ import 'package:sqflite/sqflite.dart';
 
 import 'pocetni_podaci.dart';
 import 'modeli/plan.dart';
+import 'modeli/vjezba.dart';
 
 class Baza {
   Baza(this._db);
@@ -89,6 +90,18 @@ class Baza {
     }
     await batch.commit(noResult: true);
   }
+  // Vježbe
+
+  Future<List<Vjezba>> dohvatiVjezbe([String? grupa]) async {
+    final redovi = await _db.query(
+      'vjezbe',
+      where: grupa == null ? null : 'grupa_misica = ?',
+      whereArgs: grupa == null ? null : [grupa],
+      orderBy: 'naziv',
+    );
+    return redovi.map(Vjezba.izMape).toList();
+  }
+
   // Planovi
 
   Future<int> dodajPlan(Plan plan) => _db.insert('planovi', plan.uMapu());

@@ -55,11 +55,11 @@ class _PocetniOkvirState extends State<PocetniOkvir> {
     return Scaffold(
       body: IndexedStack(
         index: _odabrani,
-        children: const [
-          DanasEkran(),
-          PlanoviEkran(),
-          KatalogEkran(),
-          HistorijaEkran(),
+        children: [
+          const DanasEkran(),
+          PlanoviEkran(baza: widget.baza),
+          const KatalogEkran(),
+          const HistorijaEkran(),
         ],
       ),
       bottomNavigationBar: NavigationBar(

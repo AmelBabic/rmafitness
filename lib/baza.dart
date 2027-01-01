@@ -2,6 +2,7 @@ import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
 
 import 'pocetni_podaci.dart';
+import 'modeli/plan.dart';
 
 class Baza {
   Baza(this._db);
@@ -88,4 +89,20 @@ class Baza {
     }
     await batch.commit(noResult: true);
   }
+  // Planovi
+
+  Future<int> dodajPlan(Plan plan) => _db.insert('planovi', plan.uMapu());
+
+  Future<List<Plan>> dohvatiPlanove() async {
+    final redovi = await _db.query('planovi', orderBy: 'id DESC');
+    return redovi.map(Plan.izMape).toList();
+  }
+
+  Future<void> izmijeniPlan(int id, Plan plan) =>
+      _db.update('planovi', plan.uMapu(), where: 'id = ?', whereArgs: [id]);
+
+  Future<void> obrisiPlan(int id) => _db.delete('planovi', where: 'id = ?', whereArgs: [id]);
+
+
+
 }

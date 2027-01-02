@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'plan_detalji_ekran.dart';
+
 import '../baza.dart';
 import '../modeli/plan.dart';
 import 'plan_forma.dart';
@@ -33,7 +35,16 @@ class _PlanoviEkranState extends State<PlanoviEkran> {
   Future<void> _dodaj() async {
     final novi = await _otvoriFormu();
     if (novi == null) return;
-    await widget.baza.dodajPlan(novi);
+    final id = await widget.baza.dodajPlan(novi);
+    await _ucitaj();
+    if (!mounted) return;
+    await _otvori(Plan(id: id, naziv: novi.naziv, cilj: novi.cilj, nivo: novi.nivo));
+  }
+
+  Future<void> _otvori(Plan plan) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => PlanDetaljiEkran(baza: widget.baza, plan: plan)),
+    );
     await _ucitaj();
   }
 
@@ -88,6 +99,7 @@ class _PlanoviEkranState extends State<PlanoviEkran> {
             leading: const CircleAvatar(child: Icon(Icons.fitness_center)),
             title: Text(plan.naziv),
             subtitle: Text('${plan.cilj} · ${plan.nivo}'),
+            onTap: () => _otvori(plan),
             trailing: PopupMenuButton<String>(
               onSelected: (izbor) => izbor == 'uredi' ? _uredi(plan) : _obrisi(plan),
               itemBuilder: (_) => const [

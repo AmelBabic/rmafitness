@@ -1,6 +1,8 @@
 import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
 
+import 'modeli/trening_dan.dart';
+
 import 'pocetni_podaci.dart';
 import 'modeli/plan.dart';
 import 'modeli/vjezba.dart';
@@ -115,6 +117,34 @@ class Baza {
       _db.update('planovi', plan.uMapu(), where: 'id = ?', whereArgs: [id]);
 
   Future<void> obrisiPlan(int id) => _db.delete('planovi', where: 'id = ?', whereArgs: [id]);
+
+  // Trening dani
+
+  Future<int> dodajTreningDan(TreningDan dan) async {
+    final rezultat = await _db.rawQuery(
+      'SELECT COALESCE(MAX(redoslijed), -1) + 1 AS sljedeci FROM trening_dani WHERE plan_id = ?',
+      [dan.planId],
+    );
+    final sljedeci = rezultat.first['sljedeci'] as int;
+    return _db.insert('trening_dani', {...dan.uMapu(), 'redoslijed': sljedeci});
+  }
+
+  Future<List<TreningDan>> dohvatiTreningDane(int planId) async {
+    final redovi = await _db.rawQuery('''
+      SELECT d.id, d.plan_id, d.naziv, d.redoslijed, COUNT(s.id) AS broj_vjezbi
+      FROM trening_dani d
+      LEFT JOIN stavke s ON s.trening_dan_id = d.id
+      WHERE d.plan_id = ?
+      GROUP BY d.id
+      ORDER BY d.redoslijed
+    ''', [planId]);
+    return redovi.map(TreningDan.izMape).toList();
+  }
+
+  Future<void> preimenujTreningDan(int id, String naziv) =>
+      _db.update('trening_dani', {'naziv': naziv}, where: 'id = ?', whereArgs: [id]);
+
+  Future<void> obrisiTreningDan(int id) => _db.delete('trening_dani', where: 'id = ?', whereArgs: [id]);
 
 
 
